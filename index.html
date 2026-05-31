@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>車の維持費 本当のコスト計算機 | TRUE CAR COST ANALYZER</title>
+<meta name="description" content="あなたの車、1日95%以上ただ止まっているだけ。減価償却・金利・稼働率まで含めた本当の年間コストと、カーシェアとの損益分岐点・10年機会損失を算出する無料計算機。">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0a0a0f; --red: #ef4444; --red-deep: #b91c1c;
+    --orange: #f97316; --orange-deep: #ea580c;
+    --gold: #d4a853; --gold-soft: #e8c87a; --yellow: #fbbf24;
+    --green: #22c55e; --green-deep: #16a34a;
+    --amber: #f59e0b;
+    --text: #f0f4f8; --text-dim: #94a5b8; --text-mute: #5f6b7a;
+    --card: #0d1421; --card2: #14223a; --border: #1e2d40; --border-soft: #142235;
+    --glow-red: rgba(239,68,68,0.55); --glow-orange: rgba(249,115,22,0.55); --glow-gold: rgba(212,168,83,0.5);
+  }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Noto Sans JP','Hiragino Sans',sans-serif; line-height: 1.75; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  body { min-height: 100vh; background: radial-gradient(ellipse 90% 50% at 50% 0%, rgba(239,68,68,0.10) 0%, transparent 60%), radial-gradient(ellipse 70% 40% at 50% 100%, rgba(249,115,22,0.06) 0%, transparent 60%), var(--bg); background-attachment: fixed; position: relative; }
+  body.shock { animation: shockFlash 0.8s ease; }
+  @keyframes shockFlash { 0% { background-color: rgba(239,68,68,0); } 15% { background-color: rgba(239,68,68,0.10); } 100% { background-color: rgba(239,68,68,0); } }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 0 16px 60px; position: relative; }
+
+  /* header */
+  header.hero { padding: 28px 4px 8px; text-align: center; }
+  .label-en { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 10px; letter-spacing: 0.18em; color: var(--red); display: inline-block; padding: 5px 12px; border: 1px solid var(--red); border-radius: 4px; margin-bottom: 16px; animation: labelBlink 2.5s ease-in-out infinite; }
+  @keyframes labelBlink { 0%, 100% { opacity: 0.55; box-shadow: 0 0 0 rgba(239,68,68,0); } 50% { opacity: 1; box-shadow: 0 0 18px var(--glow-red); } }
+  h1.hero-title { font-family: 'Orbitron','Noto Sans JP',sans-serif; font-weight: 900; font-size: 26px; line-height: 1.35; color: var(--text); margin-bottom: 6px; letter-spacing: 0.02em; }
+  h1.hero-title span { display: block; background: linear-gradient(135deg, #fff 0%, #fecaca 50%, #fca5a5 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero-sub { color: var(--text-dim); font-size: 13px; margin-bottom: 18px; line-height: 1.7; }
+  .hero-sub b { color: var(--red); }
+
+  /* hero visual: car + flame */
+  .hero-visual { position: relative; width: 220px; height: 130px; margin: 14px auto 12px; }
+  .car-svg { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 200px; height: 100px; }
+  .flame-svg { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 200px; height: 60px; }
+  .flame { transform-origin: bottom center; animation: flameDance 2.5s ease-in-out infinite; }
+  @keyframes flameDance {
+    0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.9; }
+    25%      { transform: scaleY(1.2) scaleX(0.9) translateY(-4px); opacity: 1; }
+    75%      { transform: scaleY(0.85) scaleX(1.1) translateY(3px); opacity: 0.8; }
+  }
+
+  .impact-box { background: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(13,20,33,0.4)); border: 1px solid var(--red); border-radius: 12px; padding: 14px; margin: 14px 0 18px; font-size: 13px; line-height: 1.85; opacity: 0; animation: fadeUp 1.0s ease 0.3s forwards; }
+  .impact-box .num { font-family: 'Orbitron', sans-serif; color: var(--red); font-weight: 900; font-size: 18px; }
+  .impact-box .cite { font-size: 10.5px; color: var(--text-mute); margin-top: 6px; }
+
+  /* progress */
+  .progress { display: flex; gap: 6px; margin: 16px 0; }
+  .prog-seg { flex: 1; height: 5px; background: var(--border); border-radius: 3px; position: relative; overflow: hidden; }
+  .prog-seg.active { background: linear-gradient(90deg, var(--red), var(--orange)); box-shadow: 0 0 12px rgba(239,68,68,0.5); }
+  .prog-seg.active::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 2s linear infinite; }
+  @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+  /* step */
+  .step { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 16px; margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: fadeUp 0.5s ease; }
+  .step[hidden] { display: none; }
+  .step-label { font-family: 'Orbitron', sans-serif; font-size: 10.5px; letter-spacing: 0.16em; color: var(--red); font-weight: 700; margin-bottom: 6px; }
+  .step-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
+  .field { margin-bottom: 22px; }
+  .field-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .field-sub { font-size: 11px; color: var(--text-mute); margin-top: -4px; margin-bottom: 8px; line-height: 1.6; }
+  .req { background: var(--red); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 3px; font-weight: 700; }
+
+  /* category buttons (3 cols mobile) */
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .cat-btn { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 6px; color: var(--text-dim); font-size: 11.5px; cursor: pointer; transition: all 0.15s; text-align: center; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; min-height: 78px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .cat-btn:active { transform: scale(0.96); }
+  .cat-btn .icon { font-size: 24px; line-height: 1; }
+  .cat-btn .sub { font-size: 9.5px; color: var(--text-mute); font-weight: 400; }
+  .cat-btn.active { background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(13,20,33,0.3)); border-color: var(--red); color: #fff; box-shadow: 0 0 20px rgba(239,68,68,0.25); }
+  .cat-btn.active .sub { color: var(--gold-soft); }
+
+  /* slider */
+  .slider-wrap { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .slider-val { text-align: center; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 26px; color: var(--gold); margin-bottom: 6px; text-shadow: 0 0 12px var(--glow-gold); transition: transform 0.12s; }
+  .slider-val.bump { transform: scale(1.12); }
+  .slider-val .unit { font-size: 14px; opacity: 0.8; }
+  .slider { width: 100%; -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+  .slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red), var(--orange)); }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; background: #fff; border: 3px solid var(--red); border-radius: 50%; cursor: pointer; margin-top: -10px; box-shadow: 0 0 14px rgba(239,68,68,0.7); transition: transform 0.1s; }
+  .slider::-webkit-slider-thumb:active { transform: scale(1.2); }
+  .slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red), var(--orange)); }
+  .slider::-moz-range-thumb { width: 26px; height: 26px; background: #fff; border: 3px solid var(--red); border-radius: 50%; cursor: pointer; box-shadow: 0 0 14px rgba(239,68,68,0.7); }
+  .slider-ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-mute); margin-top: 4px; }
+  .live-info { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; justify-content: space-around; font-size: 11.5px; color: var(--text-dim); text-align: center; }
+  .live-info b { display: block; color: var(--red); font-family: 'Orbitron', sans-serif; font-size: 14px; margin-bottom: 2px; }
+
+  /* quick buttons */
+  .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .quick-btn { padding: 7px 10px; background: var(--card); border: 1px solid var(--border-soft); border-radius: 6px; color: var(--text-dim); font-family: inherit; font-size: 11.5px; cursor: pointer; font-weight: 700; transition: all 0.15s; min-height: 34px; }
+  .quick-btn:active { transform: scale(0.95); }
+  .quick-btn.active { background: rgba(239,68,68,0.10); border-color: var(--red); color: #fff; }
+
+  /* options inline */
+  .inline-opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .inline-opt { padding: 12px 4px; background: var(--card2); border: 1px solid var(--border-soft); border-radius: 8px; color: var(--text-dim); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; min-height: 44px; }
+  .inline-opt:active { transform: scale(0.96); }
+  .inline-opt.sel { background: linear-gradient(135deg, rgba(239,68,68,0.20), rgba(13,20,33,0.3)); border-color: var(--red); color: #fff; }
+
+  .loan-detail { display: none; margin-top: 12px; padding: 12px; background: var(--card2); border-radius: 10px; border: 1px solid var(--border-soft); }
+  .loan-detail.show { display: block; animation: fadeUp 0.4s ease; }
+  .loan-mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* fuel options 5 col */
+  .fuel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .fuel-btn { padding: 10px 6px; background: var(--card2); border: 1px solid var(--border-soft); border-radius: 8px; color: var(--text-dim); font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; min-height: 42px; }
+  .fuel-btn.sel { background: linear-gradient(135deg, rgba(249,115,22,0.18), rgba(13,20,33,0.3)); border-color: var(--orange); color: #fff; }
+  .fuel-btn:active { transform: scale(0.96); }
+
+  .num-input { font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; text-align: center; background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 14px; border-radius: 10px; width: 100%; transition: border-color 0.2s, box-shadow 0.2s; }
+  .num-input:focus { border-color: var(--red); box-shadow: 0 0 20px rgba(239,68,68,0.3); outline: none; }
+
+  /* nav */
+  .nav-row { display: flex; gap: 10px; margin-top: 22px; }
+  .btn { flex: 1; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; border: none; font-family: inherit; transition: all 0.15s; min-height: 54px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--red), var(--orange)); color: #fff; box-shadow: 0 6px 18px rgba(239,68,68,0.4), inset 0 1px 0 rgba(255,255,255,0.2); position: relative; overflow: hidden; }
+  .btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent); transform: translateX(-100%); animation: btnShine 3s infinite; }
+  @keyframes btnShine { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+
+  .err { background: rgba(239,68,68,0.10); color: var(--red); border: 1px solid var(--red); padding: 11px 14px; border-radius: 8px; font-size: 13px; margin-top: 12px; text-align: center; animation: shake 0.4s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  /* RESULT */
+  .result-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 16px; margin-bottom: 14px; opacity: 0; transform: translateY(20px); animation: fadeUp 0.6s ease forwards; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  .res-label { font-family: 'Orbitron', sans-serif; font-size: 10.5px; letter-spacing: 0.18em; font-weight: 700; margin-bottom: 4px; display: inline-block; color: var(--red); }
+  .res-label.gold { color: var(--gold); } .res-label.orange { color: var(--orange); } .res-label.green { color: var(--green); }
+  .res-title { font-size: 17px; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
+
+  /* main score hero */
+  .main-cost { text-align: center; padding: 16px 0; }
+  .main-cost-label { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; }
+  .main-cost-big { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 52px; line-height: 1; color: var(--red); transition: text-shadow 0.3s; }
+  .main-cost-big .yen { font-size: 26px; color: var(--red); opacity: 0.9; }
+  .main-cost-sub { font-size: 14px; color: var(--text); margin-top: 10px; }
+  .main-cost-meta { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .meta-card { padding: 12px; background: var(--card2); border-radius: 10px; border: 1px solid var(--border-soft); text-align: center; }
+  .meta-card .l { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .meta-card .v { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 18px; }
+  .meta-card.gold .v { color: var(--gold); text-shadow: 0 0 8px var(--glow-gold); }
+  .meta-card.orange .v { color: var(--orange); text-shadow: 0 0 8px var(--glow-orange); }
+
+  /* operation rate (pie chart) */
+  .op-wrap { position: relative; width: 200px; height: 200px; margin: 10px auto; }
+  .op-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .op-track { fill: none; stroke: #2a3548; stroke-width: 22; }
+  .op-fill { fill: none; stroke: url(#opGrad); stroke-width: 22; stroke-linecap: round; transition: stroke-dashoffset 1.5s cubic-bezier(0.16,1,0.3,1); filter: drop-shadow(0 0 12px var(--glow-orange)); }
+  .op-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .op-pct { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 36px; color: var(--orange); text-shadow: 0 0 10px var(--glow-orange); }
+  .op-sub { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+  .op-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+  .op-leg-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--card2); border-radius: 8px; font-size: 12.5px; }
+  .op-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .op-leg-name { flex: 1; }
+  .op-leg-val { font-family: 'Orbitron', sans-serif; font-weight: 700; }
+  .op-comment { margin-top: 14px; padding: 12px; background: rgba(249,115,22,0.10); border-left: 3px solid var(--orange); border-radius: 0 8px 8px 0; font-size: 12.5px; line-height: 1.7; }
+  .op-comment b { color: var(--orange); }
+
+  /* breakdown bars */
+  .bd-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 11.5px; }
+  .bd-icon { width: 28px; flex-shrink: 0; font-size: 16px; text-align: center; }
+  .bd-name { width: 86px; flex-shrink: 0; }
+  .bd-bar { flex: 1; height: 20px; background: var(--card2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-soft); }
+  .bd-fill { height: 100%; width: 100%; border-radius: 4px; transform-origin: left; transform: scaleX(0); animation: barGrow 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  @keyframes barGrow { to { transform: scaleX(1); } }
+  .bd-amount { width: 78px; text-align: right; flex-shrink: 0; font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 11px; }
+  .bd-pct { width: 30px; text-align: right; flex-shrink: 0; font-size: 10.5px; color: var(--text-mute); }
+  .bd-divider { margin: 14px 0 10px; padding: 8px 12px; background: linear-gradient(90deg, rgba(239,68,68,0.10), transparent); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0; font-size: 11px; font-weight: 700; color: var(--red); }
+  .bd-hidden-tag { margin-top: 12px; padding: 12px; background: linear-gradient(135deg, rgba(239,68,68,0.10), rgba(13,20,33,0.3)); border: 1px solid var(--red); border-radius: 10px; text-align: center; font-size: 13px; line-height: 1.7; }
+  .bd-hidden-tag b { color: var(--red); font-family: 'Orbitron', sans-serif; font-size: 16px; display: block; margin-top: 4px; }
+
+  /* carshare comparison */
+  .cs-grid { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+  .cs-row { display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--card2); border-radius: 10px; border-left: 4px solid var(--border); }
+  .cs-row.mycar { border-left-color: var(--red); }
+  .cs-row.share { border-left-color: var(--green); }
+  .cs-row.diff { border-left-color: var(--gold); background: linear-gradient(135deg, rgba(212,168,83,0.10), rgba(13,20,33,0.3)); }
+  .cs-label { font-size: 12.5px; color: var(--text); }
+  .cs-amount { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 15px; }
+  .cs-row.mycar .cs-amount { color: var(--red); }
+  .cs-row.share .cs-amount { color: var(--green); }
+  .cs-row.diff .cs-amount { color: var(--gold); text-shadow: 0 0 8px var(--glow-gold); }
+  .cs-verdict { margin-top: 14px; padding: 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.75; text-align: center; }
+  .cs-verdict.share-win { background: rgba(34,197,94,0.10); border: 1px solid var(--green); color: var(--green); }
+  .cs-verdict.car-win { background: rgba(239,68,68,0.10); border: 1px solid var(--red); color: var(--red); }
+  .cs-verdict b { font-family: 'Orbitron', sans-serif; font-size: 17px; display: inline-block; margin: 4px 0; }
+  .cs-breakeven { margin-top: 10px; padding: 10px 12px; background: var(--card2); border-radius: 6px; font-size: 11.5px; color: var(--text-dim); line-height: 1.6; }
+  .cs-breakeven b { color: var(--gold-soft); font-family: 'Orbitron', sans-serif; }
+
+  /* 10 year */
+  .ty-grid { display: grid; gap: 8px; margin: 10px 0; }
+  .ty-row { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--card2); border-radius: 8px; font-size: 12.5px; align-items: center; }
+  .ty-row.total { background: linear-gradient(135deg, rgba(239,68,68,0.10), rgba(13,20,33,0.3)); border: 1px solid var(--red); }
+  .ty-row.total .ty-v { color: var(--red); font-size: 16px; }
+  .ty-row.invest { background: linear-gradient(135deg, rgba(212,168,83,0.10), rgba(13,20,33,0.3)); border: 1px solid var(--gold); }
+  .ty-row.invest .ty-v { color: var(--gold); font-size: 16px; text-shadow: 0 0 10px var(--glow-gold); }
+  .ty-v { font-family: 'Orbitron', sans-serif; font-weight: 900; }
+  .ty-loss { margin-top: 12px; padding: 16px; background: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(13,20,33,0.3)); border: 2px solid var(--red); border-radius: 12px; text-align: center; box-shadow: 0 0 18px rgba(239,68,68,0.15); }
+  .ty-loss-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .ty-loss-val { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 30px; color: var(--red); text-shadow: 0 0 14px var(--glow-red); }
+  .ty-loss-val .yen { font-size: 18px; }
+
+  /* rating */
+  .rating-wrap { text-align: center; padding: 20px 0; }
+  .rating-letter { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 110px; line-height: 1; display: inline-block; }
+  .rating-letter.A { color: var(--green); text-shadow: 0 0 30px rgba(34,197,94,0.6); }
+  .rating-letter.B { color: #7dd3fc; text-shadow: 0 0 30px rgba(125,211,252,0.6); }
+  .rating-letter.C { color: var(--amber); text-shadow: 0 0 30px rgba(245,158,11,0.6); }
+  .rating-letter.D { color: var(--orange); text-shadow: 0 0 30px var(--glow-orange); }
+  .rating-letter.E { color: var(--red); text-shadow: 0 0 30px var(--glow-red); animation: ePulse 2s ease-in-out infinite; }
+  @keyframes ePulse { 0%, 100% { text-shadow: 0 0 30px var(--glow-red); } 50% { text-shadow: 0 0 50px var(--red); } }
+  .rating-comment { margin-top: 14px; padding: 14px; background: var(--card2); border-left: 3px solid var(--red); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.85; text-align: left; }
+
+  /* comparison cards */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .compare-card { padding: 14px 10px; background: var(--card2); border: 1px solid var(--border-soft); border-radius: 12px; text-align: center; opacity: 0; transform: translateY(24px); transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .compare-card.visible { opacity: 1; transform: translateY(0); }
+  .compare-icon { font-size: 26px; margin-bottom: 6px; }
+  .compare-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .compare-val { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 24px; color: var(--gold); line-height: 1; }
+  .compare-val .small { font-size: 13px; opacity: 0.85; }
+  .compare-jp { font-size: 11px; color: var(--text); margin-top: 6px; line-height: 1.4; }
+
+  /* share */
+  .share-box { background: var(--card2); border: 1px dashed var(--border); border-radius: 10px; padding: 14px; margin: 10px 0; }
+  .share-text { font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 12px; word-break: break-word; }
+  .share-actions { display: flex; gap: 8px; }
+  .share-btn { flex: 1; padding: 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-family: inherit; min-height: 44px; }
+  .share-btn.x { border-color: var(--red); color: var(--red); }
+  .restart-btn { display: block; width: 100%; margin-top: 12px; padding: 14px; border-radius: 10px; background: transparent; border: 1px solid var(--border); color: var(--text-dim); font-family: inherit; font-size: 13px; cursor: pointer; min-height: 48px; }
+  .restart-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* toast */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: #06210e; padding: 10px 22px; border-radius: 30px; font-weight: 700; font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 100; box-shadow: 0 4px 16px rgba(34,197,94,0.4); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* series */
+  .series-list { display: flex; flex-direction: column; gap: 8px; }
+  .series-item { padding: 12px 14px; background: var(--card2); border-radius: 8px; border: 1px solid var(--border); font-size: 13px; color: var(--text); display: block; text-decoration: none; transition: all 0.15s; }
+  .series-item:hover { border-color: var(--red); transform: translateY(-1px); }
+  .series-item .price { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-right: 6px; font-family: 'Orbitron', sans-serif; background: var(--green); color: #06210e; }
+  .series-item small { display: block; color: var(--text-dim); font-size: 11.5px; margin-top: 3px; }
+
+  .disclaimer { background: rgba(239,68,68,0.06); border: 1px solid var(--red); border-radius: 10px; padding: 14px; font-size: 11.5px; color: var(--text-dim); line-height: 1.8; }
+  .disclaimer b { color: var(--red); }
+
+  footer { margin-top: 30px; padding: 24px 12px; text-align: center; border-top: 1px solid var(--border-soft); }
+  footer .brand { font-family: 'Orbitron', sans-serif; font-weight: 700; color: var(--red); font-size: 13px; letter-spacing: 0.06em; margin-bottom: 4px; }
+  footer .sub { color: var(--text-mute); font-size: 11px; }
+
+  @media (max-width: 360px) { .main-cost-big { font-size: 42px; } h1.hero-title { font-size: 22px; } .rating-letter { font-size: 90px; } .cat-btn { font-size: 10.5px; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hero">
+    <div class="label-en">TRUE CAR COST ANALYZER</div>
+    <div class="hero-visual">
+      <svg class="car-svg" viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="45" width="160" height="35" rx="8" fill="#1e2d40" stroke="#ef4444" stroke-width="1.5"/>
+        <path d="M55,45 Q65,20 100,18 Q135,20 145,45 Z" fill="#1e2d40" stroke="#ef4444" stroke-width="1.5"/>
+        <circle cx="55" cy="82" r="14" fill="#0a0a0f" stroke="#ef4444" stroke-width="2"/>
+        <circle cx="55" cy="82" r="7" fill="#1e2d40"/>
+        <circle cx="145" cy="82" r="14" fill="#0a0a0f" stroke="#ef4444" stroke-width="2"/>
+        <circle cx="145" cy="82" r="7" fill="#1e2d40"/>
+        <rect x="168" y="52" width="12" height="8" rx="3" fill="#d4a853" opacity="0.8"/>
+      </svg>
+      <svg class="flame-svg" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="flameGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#ef4444"/>
+            <stop offset="60%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.2"/>
+          </linearGradient>
+        </defs>
+        <path class="flame" d="M85,60 C88,45 80,35 90,20 C92,32 88,38 96,28 C98,42 93,48 100,38 C102,52 97,56 105,46 C108,56 104,60 115,60 Z" fill="url(#flameGrad)"/>
+        <path class="flame" style="animation-delay:-0.8s;opacity:0.7" d="M50,60 C53,50 46,42 54,32 C56,42 52,46 58,38 C60,50 55,55 65,60 Z" fill="url(#flameGrad)"/>
+        <path class="flame" style="animation-delay:-1.6s;opacity:0.6" d="M135,60 C138,50 132,44 139,34 C141,44 137,48 143,40 C145,52 140,56 150,60 Z" fill="url(#flameGrad)"/>
+      </svg>
+    </div>
+    <h1 class="hero-title">車の維持費<br><span>本当のコスト計算機</span></h1>
+    <div class="hero-sub">あなたの車は、1日の <b>95%以上</b><br>"ただ止まっているだけ" です</div>
+    <div class="impact-box">
+      日本の自家用車、平均稼働率は約 <span class="num">3〜5%</span>。<br>
+      1年365日のうち、約350日は駐車場で眠っています。
+      <div class="cite">出典：国土交通省・自動車輸送統計</div>
+    </div>
+  </header>
+
+  <div class="progress" id="progress">
+    <div class="prog-seg active"></div><div class="prog-seg"></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="step" id="step-1">
+    <div class="step-label">STEP 01 ・ YOUR CAR</div>
+    <div class="step-title">あなたの車の情報</div>
+
+    <div class="field">
+      <div class="field-label">車種カテゴリ <span class="req">必須</span></div>
+      <div class="cat-grid" id="optCat"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">購入価格</div>
+      <div class="slider-wrap">
+        <div class="slider-val" id="priceVal">200<span class="unit">万円</span></div>
+        <input type="range" class="slider" id="priceSlider" min="50" max="600" step="10" value="200" oninput="onPrice(this.value)">
+        <div class="slider-ends"><span>50万</span><span>600万</span></div>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="setPrice(100,this)">100万</button>
+          <button class="quick-btn active" onclick="setPrice(200,this)">200万</button>
+          <button class="quick-btn" onclick="setPrice(300,this)">300万</button>
+          <button class="quick-btn" onclick="setPrice(500,this)">500万</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">購入方法 <span class="req">必須</span></div>
+      <div class="inline-opts" id="optBuy"></div>
+      <div class="loan-detail" id="loanDetail">
+        <div class="mini-label" style="font-size:11.5px;color:var(--text-dim);font-weight:700;margin-bottom:8px">ローン詳細</div>
+        <div class="loan-mini-row">
+          <div>
+            <div style="font-size:10.5px;color:var(--text-mute);margin-bottom:4px">金利</div>
+            <input type="number" class="num-input" id="loanRate" value="3.5" step="0.1" style="font-size:14px;padding:10px">
+            <div style="font-size:9.5px;color:var(--text-mute);text-align:center;margin-top:2px">%</div>
+          </div>
+          <div>
+            <div style="font-size:10.5px;color:var(--text-mute);margin-bottom:4px">年数</div>
+            <select id="loanYears" style="width:100%;padding:10px;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Orbitron',sans-serif;font-size:14px;text-align:center">
+              <option value="3">3年</option><option value="5" selected>5年</option><option value="7">7年</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">年間走行距離</div>
+      <div class="slider-wrap">
+        <div class="slider-val" id="kmVal">10,000<span class="unit">km</span></div>
+        <input type="range" class="slider" id="kmSlider" min="1000" max="50000" step="500" value="10000" oninput="onKm(this.value)">
+        <div class="slider-ends"><span>1,000km</span><span>50,000km</span></div>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="setKm(5000,this)">5千</button>
+          <button class="quick-btn active" onclick="setKm(10000,this)">1万</button>
+          <button class="quick-btn" onclick="setKm(20000,this)">2万</button>
+          <button class="quick-btn" onclick="setKm(30000,this)">3万</button>
+        </div>
+        <div class="live-info">
+          <div><b id="dailyKm">27</b>1日あたりkm</div>
+          <div><b id="opRate">3.8%</b>稼働率（時速30km換算）</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">燃料タイプ <span class="req">必須</span></div>
+      <div class="fuel-grid" id="optFuel"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">実燃費</div>
+      <div class="field-sub">カテゴリ×燃料タイプから自動セット（変更可）</div>
+      <input type="number" class="num-input" id="mpgInput" value="18" step="0.5">
+      <div style="text-align:center;margin-top:4px;font-size:11px;color:var(--text-mute)" id="mpgUnit">km/L</div>
+    </div>
+
+    <div id="err-1"></div>
+    <div class="nav-row"><button class="btn btn-primary" onclick="nextStep(1)">次へ進む →</button></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step" id="step-2" hidden>
+    <div class="step-label">STEP 02 ・ FIXED COSTS</div>
+    <div class="step-title">固定コスト</div>
+
+    <div class="field">
+      <div class="field-label">駐車場（月額）</div>
+      <div class="slider-wrap">
+        <div class="slider-val" id="parkVal">10,000<span class="unit">円</span></div>
+        <input type="range" class="slider" id="parkSlider" min="0" max="60000" step="500" value="10000" oninput="onPark(this.value)">
+        <div class="slider-ends"><span>無料</span><span>6万円</span></div>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="setPark(0,this)">0円</button>
+          <button class="quick-btn" onclick="setPark(5000,this)">5千</button>
+          <button class="quick-btn active" onclick="setPark(10000,this)">1万</button>
+          <button class="quick-btn" onclick="setPark(20000,this)">2万</button>
+          <button class="quick-btn" onclick="setPark(30000,this)">3万</button>
+          <button class="quick-btn" onclick="setPark(50000,this)">5万</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-mute);text-align:center;margin-top:8px">都市部平均 ¥30,000/月</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">任意保険（年額）</div>
+      <div class="slider-wrap">
+        <div class="slider-val" id="insVal">60,000<span class="unit">円</span></div>
+        <input type="range" class="slider" id="insSlider" min="20000" max="200000" step="5000" value="60000" oninput="onIns(this.value)">
+        <div class="slider-ends"><span>2万</span><span>20万</span></div>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="setIns(30000,this)">3万</button>
+          <button class="quick-btn active" onclick="setIns(60000,this)">6万</button>
+          <button class="quick-btn" onclick="setIns(80000,this)">8万</button>
+          <button class="quick-btn" onclick="setIns(120000,this)">12万</button>
+          <button class="quick-btn" onclick="setIns(150000,this)">15万</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">ガソリン単価（円/L）</div>
+      <div class="field-sub">EV選択時は電気代単価（円/kWh）</div>
+      <input type="number" class="num-input" id="gasInput" value="170" step="5">
+    </div>
+
+    <div id="err-2"></div>
+    <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep(2)">← 戻る</button><button class="btn btn-primary" onclick="calcAndShow()">本当のコストを見る →</button></div>
+  </section>
+
+  <div id="result" hidden></div>
+
+  <footer>
+    <div class="brand">Takuma | 人生を数値化するメディア</div>
+    <div class="sub">© TRUE CAR COST ANALYZER<br>※ 国土交通省・財務省データを参考にした概算シミュレーションです</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">コピーしました！</div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="opGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#ef4444"/></linearGradient>
+</defs></svg>
+
+<script>
+/* STATE */
+const state = {
+  step: 1, cat: null, price: 200, buy: null,
+  loanRate: 3.5, loanYears: 5,
+  km: 10000, fuel: null, mpg: 18,
+  park: 10000, ins: 60000, gas: 170,
+};
+
+/* DATA */
+const CATEGORIES = [
+  { id: 'kei',     label: '🚙 軽自動車',     sub: 'N-BOX等',         tax: 10800, weight: 6600,  jbs: 12000, shaken: 32500, maint: 40000,  ins: 60000,  mpg: 20 },
+  { id: 'compact', label: '🚗 コンパクト',   sub: 'フィット等',      tax: 30500, weight: 8200,  jbs: 13000, shaken: 40000, maint: 55000,  ins: 70000,  mpg: 18 },
+  { id: 'suv',     label: '🚘 セダン/SUV',  sub: 'カローラ等',      tax: 36000, weight: 12300, jbs: 13000, shaken: 57500, maint: 75000,  ins: 80000,  mpg: 14 },
+  { id: 'minivan', label: '🚐 ミニバン',     sub: 'アルファード等',  tax: 50000, weight: 14000, jbs: 13000, shaken: 62500, maint: 80000,  ins: 90000,  mpg: 12 },
+  { id: 'luxury',  label: '🏎 高級・輸入車', sub: 'BMW等',           tax: 66500, weight: 16400, jbs: 13000, shaken: 92500, maint: 150000, ins: 120000, mpg: 10 },
+];
+const BUY = [
+  { id: 'cash', label: '現金一括' },
+  { id: 'loan', label: 'ローン' },
+  { id: 'lease', label: 'リース' },
+];
+const FUEL = [
+  { id: 'regular', label: '🟢 レギュラー', mpgMod: 1.0, isEv: false },
+  { id: 'hiok',    label: '🟡 ハイオク',   mpgMod: 1.0, isEv: false },
+  { id: 'diesel',  label: '⚫ ディーゼル', mpgMod: 1.15, isEv: false },
+  { id: 'hybrid',  label: '💚 ハイブリッド', mpgMod: 1.45, isEv: false },
+  { id: 'ev',      label: '⚡ EV',         mpgMod: 6/15, isEv: true },
+];
+
+/* RENDER STEP 1 */
+(function init1() {
+  document.getElementById('optCat').innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-btn" data-id="${c.id}" onclick="pickCat('${c.id}',this)"><div class="icon">${c.label.split(' ')[0]}</div><div>${c.label.split(' ').slice(1).join(' ') || ''}</div><div class="sub">${c.sub}</div></button>`).join('');
+  document.getElementById('optBuy').innerHTML = BUY.map(b =>
+    `<button class="inline-opt" data-id="${b.id}" onclick="pickBuy('${b.id}',this)">${b.label}</button>`).join('');
+  document.getElementById('optFuel').innerHTML = FUEL.map(f =>
+    `<button class="fuel-btn" data-id="${f.id}" onclick="pickFuel('${f.id}',this)">${f.label}</button>`).join('');
+  // listeners
+  document.getElementById('loanRate').addEventListener('input', e => state.loanRate = parseFloat(e.target.value) || 0);
+  document.getElementById('loanYears').addEventListener('change', e => state.loanYears = parseInt(e.target.value));
+  document.getElementById('mpgInput').addEventListener('input', e => state.mpg = parseFloat(e.target.value) || 0);
+  document.getElementById('gasInput').addEventListener('input', e => state.gas = parseFloat(e.target.value) || 0);
+})();
+
+function pickCat(id, btn) {
+  state.cat = id;
+  document.querySelectorAll('#optCat .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // auto-set defaults
+  const c = CATEGORIES.find(x => x.id === id);
+  if (c) {
+    state.ins = c.ins;
+    state.mpg = c.mpg;
+    document.getElementById('insSlider').value = c.ins;
+    onIns(c.ins);
+    document.getElementById('mpgInput').value = c.mpg;
+    if (id === 'luxury') {
+      pickFuel('hiok', document.querySelector('#optFuel [data-id="hiok"]'));
+      document.getElementById('gasInput').value = 185;
+      state.gas = 185;
+    }
+  }
+}
+function pickBuy(id, btn) {
+  state.buy = id;
+  document.querySelectorAll('#optBuy .inline-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('loanDetail').classList.toggle('show', id === 'loan');
+}
+function pickFuel(id, btn) {
+  state.fuel = id;
+  document.querySelectorAll('#optFuel .fuel-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const f = FUEL.find(x => x.id === id);
+  const c = CATEGORIES.find(x => x.id === state.cat);
+  if (c) {
+    let newMpg = c.mpg * f.mpgMod;
+    state.mpg = newMpg;
+    document.getElementById('mpgInput').value = newMpg.toFixed(1);
+  }
+  document.getElementById('mpgUnit').textContent = f.isEv ? 'km/kWh（電費）' : 'km/L（燃費）';
+  document.getElementById('gasInput').value = f.isEv ? 30 : (id === 'hiok' ? 185 : id === 'diesel' ? 150 : 170);
+  state.gas = parseFloat(document.getElementById('gasInput').value);
+}
+
+/* sliders */
+function bump(el) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 120); }
+function onPrice(v) {
+  state.price = parseInt(v);
+  const el = document.getElementById('priceVal');
+  el.innerHTML = state.price.toLocaleString() + '<span class="unit">万円</span>'; bump(el);
+  document.querySelectorAll('#step-1 .quick-row .quick-btn').forEach(b => b.classList.remove('active'));
+}
+function setPrice(v, btn) { document.getElementById('priceSlider').value = v; onPrice(v); document.querySelectorAll('#step-1 .field:nth-child(2) .quick-btn').forEach(b => b.classList.remove('active')); if(btn) btn.classList.add('active'); }
+function onKm(v) {
+  state.km = parseInt(v);
+  const el = document.getElementById('kmVal');
+  el.innerHTML = state.km.toLocaleString() + '<span class="unit">km</span>'; bump(el);
+  const daily = (state.km / 365).toFixed(0);
+  const opTime = state.km / 30;
+  const opPct = (opTime / 8760 * 100).toFixed(1);
+  document.getElementById('dailyKm').textContent = daily;
+  document.getElementById('opRate').textContent = opPct + '%';
+  document.querySelectorAll('#step-1 .field:nth-child(4) .quick-btn').forEach(b => b.classList.remove('active'));
+}
+function setKm(v, btn) { document.getElementById('kmSlider').value = v; onKm(v); if(btn) btn.classList.add('active'); }
+function onPark(v) {
+  state.park = parseInt(v);
+  const el = document.getElementById('parkVal');
+  el.innerHTML = state.park.toLocaleString() + '<span class="unit">円</span>'; bump(el);
+  document.querySelectorAll('#step-2 .field:nth-child(1) .quick-btn').forEach(b => b.classList.remove('active'));
+}
+function setPark(v, btn) { document.getElementById('parkSlider').value = v; onPark(v); if(btn) btn.classList.add('active'); }
+function onIns(v) {
+  state.ins = parseInt(v);
+  const el = document.getElementById('insVal');
+  el.innerHTML = state.ins.toLocaleString() + '<span class="unit">円</span>'; bump(el);
+  document.querySelectorAll('#step-2 .field:nth-child(2) .quick-btn').forEach(b => b.classList.remove('active'));
+}
+function setIns(v, btn) { document.getElementById('insSlider').value = v; onIns(v); if(btn) btn.classList.add('active'); }
+
+/* nav */
+function nextStep(cur) {
+  const e = document.getElementById('err-' + cur); e.innerHTML = '';
+  if (cur === 1) {
+    if (!state.cat || !state.buy || !state.fuel) { e.innerHTML = '<div class="err">⚠️ カテゴリ・購入方法・燃料タイプを選択してください</div>'; return; }
+    if (!state.mpg || state.mpg <= 0) { e.innerHTML = '<div class="err">⚠️ 実燃費を入力してください</div>'; return; }
+  }
+  switchStep(cur + 1);
+}
+function prevStep(cur) { switchStep(cur - 1); }
+function switchStep(t) {
+  state.step = t;
+  for (let i = 1; i <= 2; i++) document.getElementById('step-' + i).hidden = (i !== t);
+  document.getElementById('result').hidden = (t !== 3);
+  document.querySelectorAll('#progress .prog-seg').forEach((s, i) => s.classList.toggle('active', i < t));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* CALCULATION */
+function calc() {
+  const c = CATEGORIES.find(x => x.id === state.cat);
+  const f = FUEL.find(x => x.id === state.fuel);
+  // A. fuel cost
+  const fuelCost = (state.km / state.mpg) * state.gas;
+  // B-F: tax, weight, jbs, shaken, maintenance
+  const tax = c.tax;
+  const weight = c.weight;
+  const jbs = c.jbs;
+  const shaken = c.shaken;
+  const maint = c.maint;
+  // G. depreciation (15% of purchase price)
+  const depreciation = state.price * 10000 * 0.15;
+  // H. loan interest
+  let loanInterest = 0;
+  if (state.buy === 'loan') {
+    const principal = state.price * 10000;
+    const r = state.loanRate / 100;
+    const n = state.loanYears;
+    // total interest = principal * r * n (simple approx)
+    const totalInterest = principal * r * n;
+    loanInterest = totalInterest / n;
+  }
+  // I. parking
+  const parking = state.park * 12;
+  // J. insurance
+  const insurance = state.ins;
+
+  const visible = fuelCost + tax + weight + jbs + shaken + maint + parking + insurance;
+  const hidden = depreciation + loanInterest;
+  const total = visible + hidden;
+
+  // operation rate
+  const annualHours = state.km / 30; // 平均時速30km
+  const opPct = annualHours / 8760 * 100;
+  const opDays = annualHours / 24;
+  const idleDays = 365 - opDays;
+  const costPerHour = annualHours > 0 ? total / annualHours : 0;
+  const costPerDay = total / 365;
+
+  // carshare comparison
+  // 1回平均2時間使用、月の使用回数 = annualHours/2/12
+  const monthlyTrips = Math.max(1, annualHours / 2 / 12);
+  const carshareMonthly = 880 + monthlyTrips * 1760;
+  const carshareAnnual = carshareMonthly * 12;
+  // break-even
+  const breakEvenTrips = Math.ceil(total / (1760 * 12));
+
+  // 10 year
+  const tenYearMaint = total * 10;
+  const tenYearTotal = tenYearMaint + state.price * 10000;
+  const fvFactor = ((Math.pow(1.05, 10) - 1) / 0.05) * 1.05; // ≈13.207
+  const tenYearInvest = total * fvFactor;
+  const tenYearLoss = tenYearInvest;
+
+  // rating
+  let rating, ratingComment;
+  const kmCost = total / state.km;
+  if (state.km >= 20000 && state.park === 0 && kmCost < 20) {
+    rating = 'A'; ratingComment = 'よく走らせていて、駐車場コストもゼロ。1kmあたりのコストが極めて低く、車の価値を最大化できています。';
+  } else if (state.km >= 15000) {
+    rating = 'B'; ratingComment = '走行距離は健全な水準。バランスが良く、車を所有する意味が数字上も成立しています。';
+  } else if (state.km < 5000 && state.park > 20000) {
+    rating = 'E'; ratingComment = '年間走行距離が非常に少なく、都市部の高額駐車場代を払っている状態。カーシェアまたは手放しを強く推奨します。';
+  } else if (state.km < 8000 || opPct < 3) {
+    rating = 'D'; ratingComment = '年間走行距離が少なく、1kmあたりのコストが高い状態。カーシェアへの切り替えで年間数十万円の節約が可能な可能性があります。';
+  } else {
+    rating = 'C'; ratingComment = '平均的な使い方。改善の余地はありますが、極端な無駄ではありません。';
+  }
+
+  return {
+    fuelCost, tax, weight, jbs, shaken, maint, depreciation, loanInterest, parking, insurance,
+    visible, hidden, total,
+    annualHours, opPct, opDays, idleDays, costPerHour, costPerDay,
+    monthlyTrips, carshareMonthly, carshareAnnual, breakEvenTrips,
+    tenYearMaint, tenYearTotal, tenYearInvest, tenYearLoss,
+    rating, ratingComment, kmCost,
+  };
+}
+
+/* RENDER RESULT */
+function calcAndShow() {
+  const e = document.getElementById('err-2'); e.innerHTML = '';
+
+  const r = calc();
+  state.step = 3;
+  document.body.classList.add('shock');
+  setTimeout(() => document.body.classList.remove('shock'), 800);
+
+  // breakdown items
+  const bdItems = [
+    { icon: '⛽', name: '燃料費',     val: r.fuelCost,     hidden: false, color: 'linear-gradient(90deg,#f59e0b,#f97316)' },
+    { icon: '🅿️', name: '駐車場',     val: r.parking,      hidden: false, color: 'linear-gradient(90deg,#94a5b8,#5f6b7a)' },
+    { icon: '🛡', name: '任意保険',   val: r.insurance,    hidden: false, color: 'linear-gradient(90deg,#7dd3fc,#0284c7)' },
+    { icon: '📋', name: '税金・車検', val: r.tax + r.weight + r.jbs + r.shaken, hidden: false, color: 'linear-gradient(90deg,#a78bfa,#7c3aed)' },
+    { icon: '🔧', name: 'メンテ',     val: r.maint,        hidden: false, color: 'linear-gradient(90deg,#4ade80,#16a34a)' },
+    { icon: '📉', name: '減価償却',   val: r.depreciation, hidden: true,  color: 'linear-gradient(90deg,#fb923c,#ef4444)' },
+    { icon: '💸', name: '金利',       val: r.loanInterest, hidden: true,  color: 'linear-gradient(90deg,#ef4444,#b91c1c)' },
+  ].filter(x => x.val > 0);
+
+  bdItems.sort((a, b) => b.val - a.val);
+  const maxBdVal = Math.max(...bdItems.map(x => x.val));
+
+  const visibleItems = bdItems.filter(x => !x.hidden);
+  const hiddenItems = bdItems.filter(x => x.hidden);
+  const bdHTML = (items, baseDelay) => items.map((b, i) => `
+    <div class="bd-row">
+      <div class="bd-icon">${b.icon}</div>
+      <div class="bd-name">${b.name}</div>
+      <div class="bd-bar"><div class="bd-fill" style="background:${b.color}; animation-delay:${(baseDelay + i*0.12).toFixed(2)}s; width:${(b.val/maxBdVal*100).toFixed(0)}%"></div></div>
+      <div class="bd-amount">¥${Math.round(b.val).toLocaleString()}</div>
+      <div class="bd-pct">${Math.round(b.val/r.total*100)}%</div>
+    </div>`).join('');
+
+  // operation rate SVG
+  const opCircRadius = 78;
+  const circ = 2 * Math.PI * opCircRadius;
+  const opOffset = circ * (1 - Math.min(1, r.opPct / 100));
+
+  // carshare verdict
+  const csShareWin = r.carshareAnnual < r.total;
+  const csDiff = Math.abs(r.total - r.carshareAnnual);
+
+  // comparison cards
+  const nisaPct = (r.total / 1200000 * 100).toFixed(0); // NISA年間360万枠
+  const travelCount = (r.total / 250000).toFixed(1); // ヨーロッパ往復25万
+  const rentMonths = (r.total / 80000).toFixed(0);
+  const iphoneCount = (r.total / 150000).toFixed(0);
+  const workHours = Math.round(r.total / 1500);
+
+  // share text
+  const shareText = `私の車、年間¥${Math.round(r.total).toLocaleString()}かかってた😱
+
+しかも稼働率はたった${r.opPct.toFixed(1)}%
+（${r.opDays.toFixed(0)}日しか乗ってない計算）
+
+📊 内訳：
+燃料費 ¥${Math.round(r.fuelCost/10000)}万
+駐車場 ¥${Math.round(r.parking/10000)}万
+見えないコスト ¥${Math.round(r.hidden/10000)}万
+
+#車の維持費 #人生損失 #Takuma`;
+
+  const html = `
+    <section class="result-section" style="animation-delay:0s">
+      <div class="res-label">TRUE ANNUAL COST</div>
+      <div class="res-title">あなたの車の本当の年間コスト</div>
+      <div class="main-cost">
+        <div class="main-cost-label">年間維持費 総額</div>
+        <div class="main-cost-big" id="mainCost"><span class="yen">¥</span>0</div>
+        <div class="main-cost-sub">「ローン月3万円」では済んでいません</div>
+      </div>
+      <div class="main-cost-meta">
+        <div class="meta-card gold"><div class="l">1日あたり</div><div class="v">¥${Math.round(r.costPerDay).toLocaleString()}</div></div>
+        <div class="meta-card orange"><div class="l">1時間乗るたびに</div><div class="v">¥${Math.round(r.costPerHour).toLocaleString()}</div></div>
+      </div>
+    </section>
+
+    <section class="result-section" style="animation-delay:0.2s">
+      <div class="res-label orange">OPERATION RATE SHOCK</div>
+      <div class="res-title">あなたの車の「稼働率」</div>
+      <div class="op-wrap">
+        <svg class="op-svg" viewBox="0 0 200 200">
+          <circle class="op-track" cx="100" cy="100" r="78"/>
+          <circle class="op-fill" id="opFill" cx="100" cy="100" r="78" stroke-dasharray="${circ}" stroke-dashoffset="${circ}"/>
+        </svg>
+        <div class="op-center">
+          <div class="op-pct" id="opPct">0%</div>
+          <div class="op-sub">走っている時間</div>
+        </div>
+      </div>
+      <div class="op-legend">
+        <div class="op-leg-row"><div class="op-dot" style="background:var(--orange)"></div><div class="op-leg-name">走っている時間</div><div class="op-leg-val">${r.opPct.toFixed(1)}%（${r.opDays.toFixed(0)}日相当）</div></div>
+        <div class="op-leg-row"><div class="op-dot" style="background:#2a3548"></div><div class="op-leg-name">駐車場で眠っている時間</div><div class="op-leg-val">${(100-r.opPct).toFixed(1)}%（${r.idleDays.toFixed(0)}日相当）</div></div>
+      </div>
+      <div class="op-comment">1年365日のうち、車を使っているのは <b>わずか${r.opDays.toFixed(0)}日相当</b>。残り${r.idleDays.toFixed(0)}日は駐車場で眠っています。</div>
+    </section>
+
+    <section class="result-section" style="animation-delay:0.4s">
+      <div class="res-label">COST BREAKDOWN</div>
+      <div class="res-title">コスト内訳</div>
+      ${bdHTML(visibleItems, 0.5)}
+      ${hiddenItems.length > 0 ? `<div class="bd-divider">⚠️ 見えないコスト（一般的な計算機が無視している項目）</div>` + bdHTML(hiddenItems, 0.5 + visibleItems.length * 0.12) : ''}
+      ${r.hidden > 0 ? `<div class="bd-hidden-tag">見えないコストだけで<br><b>年間 ¥${Math.round(r.hidden).toLocaleString()}</b>消えています</div>` : ''}
+    </section>
+
+    <section class="result-section" style="animation-delay:0.6s">
+      <div class="res-label green">CARSHARE BREAKEVEN</div>
+      <div class="res-title">カーシェアと損益分岐点</div>
+      <div class="cs-grid">
+        <div class="cs-row mycar"><div class="cs-label">🚗 マイカー（あなたの現状）</div><div class="cs-amount">¥${Math.round(r.total).toLocaleString()}/年</div></div>
+        <div class="cs-row share"><div class="cs-label">🔄 カーシェア（同じ使い方）</div><div class="cs-amount">¥${Math.round(r.carshareAnnual).toLocaleString()}/年</div></div>
+        <div class="cs-row diff"><div class="cs-label">💰 差額</div><div class="cs-amount">¥${Math.round(csDiff).toLocaleString()}/年</div></div>
+      </div>
+      <div class="cs-verdict ${csShareWin ? 'share-win' : 'car-win'}">
+        ${csShareWin ? `⚠️ カーシェアの方が<br><b>年間¥${Math.round(csDiff).toLocaleString()}</b>安い計算です` : `✅ あなたはマイカーが得です<br><b>カーシェアより年間¥${Math.round(csDiff).toLocaleString()}節約</b>`}
+      </div>
+      <div class="cs-breakeven">【損益分岐点】 月 <b>${r.breakEvenTrips}回</b> 以上乗るならマイカーが得になる計算（タイムズカー基準・1回2時間想定）</div>
+    </section>
+
+    <section class="result-section" style="animation-delay:0.8s">
+      <div class="res-label gold">10-YEAR SIMULATION</div>
+      <div class="res-title">10年後の機会損失シミュレーション</div>
+      <div class="ty-grid">
+        <div class="ty-row"><span>維持費累計（10年）</span><span class="ty-v">¥${Math.round(r.tenYearMaint).toLocaleString()}</span></div>
+        <div class="ty-row"><span>購入価格</span><span class="ty-v">¥${(state.price * 10000).toLocaleString()}</span></div>
+        <div class="ty-row total"><span>10年総額</span><span class="ty-v">¥${Math.round(r.tenYearTotal).toLocaleString()}</span></div>
+        <div class="ty-row invest"><span>同額を年利5%で運用していたら</span><span class="ty-v">¥${Math.round(r.tenYearInvest).toLocaleString()}</span></div>
+      </div>
+      <div class="ty-loss">
+        <div class="ty-loss-label">10年間の機会損失</div>
+        <div class="ty-loss-val"><span class="yen">¥</span>${Math.round(r.tenYearLoss).toLocaleString()}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-mute);margin-top:8px">※ 年利5%は仮定値。投資には元本割れリスクがあります。</div>
+    </section>
+
+    <section class="result-section" style="animation-delay:1.0s">
+      <div class="res-label">COSPA RATING</div>
+      <div class="res-title">あなたの車のコスパ評価</div>
+      <div class="rating-wrap">
+        <div class="rating-letter ${r.rating}">${r.rating}</div>
+      </div>
+      <div class="rating-comment">${r.ratingComment}<br><br>1kmあたりのコスト：<b style="color:var(--gold)">¥${r.kmCost.toFixed(0)}/km</b></div>
+    </section>
+
+    <section class="result-section" style="animation-delay:1.2s">
+      <div class="res-label">WHAT YOU COULD HAVE</div>
+      <div class="res-title">その金額で、本来できたこと</div>
+      <div class="compare-grid">
+        <div class="compare-card"><div class="compare-icon">💰</div><div class="compare-label">NISA</div><div class="compare-val">${nisaPct}<span class="small">%</span></div><div class="compare-jp">年間360万枠の</div></div>
+        <div class="compare-card"><div class="compare-icon">✈️</div><div class="compare-label">TRAVEL</div><div class="compare-val">${travelCount}<span class="small">回</span></div><div class="compare-jp">海外旅行 / 年</div></div>
+        <div class="compare-card"><div class="compare-icon">🏠</div><div class="compare-label">RENT</div><div class="compare-val">${rentMonths}<span class="small">ヶ月</span></div><div class="compare-jp">家賃 8万/月</div></div>
+        <div class="compare-card"><div class="compare-icon">📱</div><div class="compare-label">iPHONE</div><div class="compare-val">${iphoneCount}<span class="small">台</span></div><div class="compare-jp">最新機 15万</div></div>
+        <div class="compare-card"><div class="compare-icon">⏱️</div><div class="compare-label">LABOR</div><div class="compare-val">${workHours.toLocaleString()}<span class="small">h</span></div><div class="compare-jp">時給1,500円の労働</div></div>
+        <div class="compare-card"><div class="compare-icon">📚</div><div class="compare-label">BOOKS</div><div class="compare-val">${Math.round(r.total/1500).toLocaleString()}<span class="small">冊</span></div><div class="compare-jp">書籍 1,500円</div></div>
+      </div>
+    </section>
+
+    <section class="result-section" style="animation-delay:1.4s">
+      <div class="res-label">SERIES</div>
+      <div class="res-title">🔗 人生損失シリーズ</div>
+      <div class="series-list">
+        <a class="series-item" href="../tabako_seigai_sonshitsu/" target="_self"><span class="price">無料</span>🚬 タバコ 生涯損失計算機<small>隠れコストまで含めた本当の損失</small></a>
+        <a class="series-item" href="../sabusuku_danshari_shindan/" target="_self"><span class="price">無料</span>📱 サブスク断捨離 損失診断<small>ゾンビサブスクを自動検出</small></a>
+        <a class="series-item" href="../nomikai_tsukiai_sonshitsu/" target="_self"><span class="price">無料</span>🍺 飲み会・付き合い残業 人生損失計算機<small>断れない付き合いの代償</small></a>
+        <a class="series-item" href="../konbini_seigai_shupphi/" target="_self"><span class="price">無料</span>🍱 コンビニ飯 生涯出費計算機<small>5カテゴリ別出費分析</small></a>
+      </div>
+    </section>
+
+    <section class="result-section" style="animation-delay:1.5s">
+      <div class="res-label">SHARE</div>
+      <div class="res-title">結果をシェアする</div>
+      <div class="share-box">
+        <div class="share-text" id="shareText">${escapeHtml(shareText)}</div>
+        <div class="share-actions">
+          <button class="share-btn x" onclick="shareX(${Math.round(r.total)}, ${r.opPct.toFixed(1)})">𝕏 でシェア</button>
+          <button class="share-btn" onclick="copyShare()">テキストコピー</button>
+        </div>
+      </div>
+      <button class="restart-btn" onclick="restart()">↺ もう一度計算する</button>
+    </section>
+
+    <section class="result-section" style="animation-delay:1.6s">
+      <div class="res-label">DISCLAIMER</div>
+      <div class="res-title">⚠️ 免責事項</div>
+      <div class="disclaimer">
+        <b>本ツールの計算は国土交通省・財務省等の公開データを参考にした概算シミュレーションです。</b>実際の費用は車種・地域・使用状況により異なります。カーシェア料金はタイムズカーの料金体系を参考にした試算です。投資の利回りは仮定値で、元本割れリスクがあります。参考値としてご活用ください。
+      </div>
+    </section>
+  `;
+
+  const result = document.getElementById('result');
+  result.innerHTML = html;
+  result.hidden = false;
+  document.getElementById('step-2').hidden = true;
+  document.querySelectorAll('#progress .prog-seg').forEach(s => s.classList.add('active'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // animations
+  requestAnimationFrame(() => {
+    countUp('mainCost', r.total, 2000);
+    setTimeout(() => animateNum('opPct', 0, r.opPct, 1500, '%', 1), 600);
+    setTimeout(() => {
+      document.getElementById('opFill').style.strokeDashoffset = opOffset;
+    }, 400);
+    // observer for comparison cards
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          setTimeout(() => en.target.classList.add('visible'), Array.from(en.target.parentNode.children).indexOf(en.target) * 100);
+          observer.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.compare-card').forEach(card => observer.observe(card));
+  });
+}
+
+function countUp(elId, target, duration) {
+  const el = document.getElementById(elId); if (!el) return;
+  const start = performance.now();
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const e = 1 - Math.pow(1 - t, 3);
+    const v = Math.round(target * e);
+    el.innerHTML = '<span class="yen">¥</span>' + v.toLocaleString();
+    const ratio = t;
+    el.style.textShadow = `0 0 ${10 + ratio*30}px rgba(239,68,68,${0.3 + ratio*0.6})`;
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+function animateNum(elId, from, to, duration, suffix, decimal) {
+  const el = document.getElementById(elId); if (!el) return;
+  const start = performance.now();
+  function tick(now) {
+    const tt = Math.min(1, (now - start) / duration);
+    const e = 1 - Math.pow(1 - tt, 3);
+    const v = from + (to - from) * e;
+    el.textContent = (decimal ? v.toFixed(decimal) : Math.round(v)) + (suffix || '');
+    if (tt < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function shareX(total, opPct) {
+  const text = encodeURIComponent(`私の車、年間¥${total.toLocaleString()}かかってた😱\nしかも稼働率はたった${opPct}%（つまりほぼ駐車場で眠ってる）\n#車の維持費 #人生損失 #Takuma\n`);
+  const url = encodeURIComponent(location.href);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener');
+}
+function copyShare() {
+  const tx = document.getElementById('shareText').innerText;
+  navigator.clipboard.writeText(tx).then(showToast).catch(() => { const ta = document.createElement('textarea'); ta.value = tx; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast(); });
+}
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1000);
+}
+function restart() {
+  Object.assign(state, { step:1, cat:null, price:200, buy:null, loanRate:3.5, loanYears:5, km:10000, fuel:null, mpg:18, park:10000, ins:60000, gas:170 });
+  document.getElementById('result').hidden = true;
+  document.getElementById('result').innerHTML = '';
+  document.querySelectorAll('.cat-btn, .inline-opt, .fuel-btn, .quick-btn').forEach(b => b.classList.remove('active', 'sel'));
+  document.getElementById('loanDetail').classList.remove('show');
+  document.getElementById('priceSlider').value = 200; onPrice(200);
+  document.getElementById('kmSlider').value = 10000; onKm(10000);
+  document.getElementById('parkSlider').value = 10000; onPark(10000);
+  document.getElementById('insSlider').value = 60000; onIns(60000);
+  document.getElementById('mpgInput').value = 18;
+  document.getElementById('gasInput').value = 170;
+  document.getElementById('loanRate').value = 3.5;
+  document.getElementById('loanYears').value = 5;
+  // re-activate default quick btns
+  document.querySelector('#step-1 .field:nth-child(2) .quick-btn:nth-child(2)').classList.add('active');
+  document.querySelector('#step-1 .field:nth-child(4) .quick-btn:nth-child(2)').classList.add('active');
+  document.querySelector('#step-2 .field:nth-child(1) .quick-btn:nth-child(3)').classList.add('active');
+  document.querySelector('#step-2 .field:nth-child(2) .quick-btn:nth-child(2)').classList.add('active');
+  switchStep(1);
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+/* init */
+onKm(10000);
+</script>
+</body>
+</html>
